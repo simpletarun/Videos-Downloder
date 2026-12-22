@@ -1,18 +1,37 @@
-# YouTube Quality Downloader
+# 🎬 YouTube Quality Downloader
 
-A Chrome extension (Manifest V3) plus a tiny local Python companion server that
-downloads YouTube videos in the quality you choose. The extension adds a red
-download button to YouTube watch pages and a toolbar popup with a quality
-picker (2160p down to 144p, plus MP3/original audio), live progress and ETA,
-download history, and desktop notifications. The actual downloading is done by
-the well-known [yt-dlp](https://github.com/yt-dlp/yt-dlp) project, running
-locally on your own machine. Since v2.4.0 it is install-once software: the
-one-click installer registers an OS autostart entry, so the companion app
-starts with your PC and keeps itself alive - you never need to open a
-server file again. Since v2.5.1 the Windows package additionally bundles
-its own private Python runtime, so Windows needs no Python installation at
-all and a broken or moved install repairs itself when you re-run the
-installer.
+[![Latest release](https://img.shields.io/github/v/release/simpletarun/Videos-Downloder?color=%23e53935&style=for-the-badge)](https://github.com/simpletarun/Videos-Downloder/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2979ff?style=for-the-badge)](LICENSE)
+[![Windows · macOS · Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-2e7d32?style=for-the-badge)](#one-time-setup-2-minutes)
+[![100% local](https://img.shields.io/badge/100%25%20local%20%7C%20no%20telemetry-ef6c00?style=for-the-badge)](#important-why-a-companion-app-is-required)
+
+> **Pick your quality — up to 4K (2160p) or MP3 320 kbps — and download YouTube videos, Shorts and playlists straight to your PC.**
+> A red button appears right on the watch page. Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) running locally on your machine.
+
+---
+
+## ⚡ Quick start
+
+| | Step | What to do |
+| --- | --- | --- |
+| **1** | **Get it** | Download the ready-to-run ZIP from **[Releases → Latest](https://github.com/simpletarun/Videos-Downloder/releases/latest)** and unzip it anywhere |
+| **2** | **Install once** | Double-click **`INSTALL_WINDOWS.bat`** / **`INSTALL_MAC.command`** / **`INSTALL_LINUX.sh`** — Windows needs **no Python** (bundled runtime included), and autostart is registered for you |
+| **3** | **Load Chrome extension** | `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select the `extension/` folder |
+| **4** | **Download** | Open a YouTube video → click the **🔴 red arrow** for the quality picker, or the **⚡ amber bolt** for one-click download |
+
+That's it. The companion app starts automatically with your PC and heals itself — you never need to run a server manually.
+
+## ✨ Highlights
+
+| | |
+| --- | --- |
+| 🎯 **Every quality** — 2160p → 144p with real file sizes, plus MP3 128/192/320, WAV, Opus, M4A or original audio | ⚡ **One-click quick download** at your default quality |
+| 📝 **Subtitles** — pick a language; embedded into MP4 + `.srt`/`.vtt` sidecar for VLC | 📂 **Fixed download folder** — set any path in Options |
+| 📑 **Playlists & batches** — queue a whole playlist or paste up to 50 links at once | 🚀 **6 parallel downloads** with live progress, speed & ETA |
+| 🔁 **Queue control** — Cancel, Retry and Clear; partial files auto-deleted on failure | 🛡️ **Self-healing** — autostart + watchdog + auto-reconnecting UI |
+| 🔔 **Desktop notifications** + local download history (last 100 jobs) | 🪟 **Zero-setup Windows** — private Python runtime bundled in the ZIP |
+
+## 🏗️ How it works
 
 ```
 +--------------------------- Chrome ----------------------------------+
@@ -33,14 +52,6 @@ installer.
 |  yt-dlp  ->  ~/Downloads/Title [video-id].mp4                       |
 +---------------------------------------------------------------------+
 ```
-
-## Download
-
-Grab the ready-to-run ZIP from the [latest release](https://github.com/simpletarun/Videos-Downloder/releases/latest)
-(`YouTube-Quality-Downloader-v2.5.2.zip`), unzip it anywhere, then run the
-one-click installer for your OS (`INSTALL_WINDOWS.bat`, `INSTALL_MAC.command`
-or `INSTALL_LINUX.sh`). Windows needs no Python installation - the ZIP
-includes its own private Python runtime.
 
 ## IMPORTANT: why a companion app is required
 
