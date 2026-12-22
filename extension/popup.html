@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YouTube Quality Downloader</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+  <!-- ===== Header: logo + app name + server status dot ===== -->
+  <header class="header">
+    <div class="header-left">
+      <!-- Inline SVG logo: red rounded square with a white down arrow -->
+      <svg class="logo" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <rect width="22" height="22" rx="5" fill="#ff0000"/>
+        <path d="M11 5.5v8.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M7.5 10.5L11 14l3.5-3.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="app-name">YouTube Quality Downloader</span>
+    </div>
+    <div class="server-status">
+      <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+      <span class="status-label" id="statusLabel" aria-live="polite">Checking...</span>
+    </div>
+  </header>
+
+  <!-- ===== One-time-setup card (v2.4, shown when PING_SERVER / GET_JOBS /
+       GET_HISTORY / GET_VIDEO_INFO reveal the companion app is offline).
+       Replaces the old dead-end "start_server.bat" banner: it tells the
+       user to double-click the OS installer ONCE (it installs an autostart)
+       while startServerWatch() in popup.js keeps probing every 5 s and
+       recovers the whole UI by itself the moment the server is back. ===== -->
+  <div class="setup-card hidden" id="setupCard" role="alert">
+    <div class="setup-head">
+      <span class="setup-icon" aria-hidden="true">
+        <!-- Inline SVG amber warning triangle -->
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-6h-2v4h2v-4z"/>
+        </svg>
+      </span>
+      <div class="setup-title">Companion app is not running</div>
+    </div>
+    <div class="setup-body">One-time setup: open the extension folder and double-click
+      <span class="setup-file" id="setupFileName">INSTALL_WINDOWS.bat</span>.
+      After this one step the app starts automatically every time - you never open
+      any server file again.</div>
+    <button class="batch-btn" id="setupRetryBtn" type="button">Check again</button>
+    <div class="setup-status" id="setupStatus">Checking automatically every 5 seconds...</div>
+  </div>
+
+  <!-- ===== Inline error banner (failed START_DOWNLOAD etc.) ===== -->
+  <div class="error-banner hidden" id="errorBanner" role="alert">
+    <span class="error-text" id="errorText"></span>
+    <button class="error-close" id="errorClose" type="button" title="Dismiss" aria-label="Dismiss error">&times;</button>
+  </div>
+
+  <!-- ===== Current video card ===== -->
+  <section class="card" id="videoCard">
+    <!-- Skeleton while GET_VIDEO_INFO is in flight -->
+    <div class="video-loading" id="videoLoading">Loading video info...</div>
+    <!-- Shown when the active tab is not a YouTube watch page -->
+    <div class="video-hint hidden" id="videoHint">Open a YouTube video to download it.</div>
+    <!-- Shown when video info could not be fetched -->
+    <div class="video-error hidden" id="videoError"></div>
+    <!-- Rendered video info -->
+    <div class="video-info hidden" id="videoInfo">
+      <img class="video-thumb hidden" id="videoThumb" width="96" height="54" alt="Video thumbnail">
+      <div class="video-meta">
+        <div class="video-title" id="videoTitle"></div>
+        <div class="video-sub" id="videoChannel"></div>
+        <div class="video-sub" id="videoDuration"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Quality grid (video formats + audio options) ===== -->
+  <section class="quality-section hidden" id="qualitySection">
+    <div class="section-title">Download as</div>
+    <div class="quality-grid" id="qualityGrid" aria-label="Download quality options"></div>
+  </section>
+
+  <!-- ===== v2.5: batch download (multiple links, auto-detected in any
+       pasted text) ===== -->
+  <section class="card" id="batchSection">
+    <div class="section-title">Download multiple links</div>
+    <textarea class="batch-urls" id="batchUrls" rows="3"
+      placeholder="Paste YouTube URLs - anywhere in the text (max 50)" aria-label="Text containing YouTube URLs"></textarea>
+    <!-- v2.5: live feedback - how many YouTube links the auto-detector
+         found in the pasted text (filled by updateBatchDetect()). -->
+    <div class="batch-detect" id="batchDetect" aria-live="polite"></div>
+    <div class="batch-controls">
+      <select class="batch-quality" id="batchQuality" aria-label="Quality for batch downloads">
+        <option value="2160p">2160p</option>
+        <option value="1440p">1440p</option>
+        <option value="1080p">1080p</option>
+        <option value="720p" selected>720p</option>
+        <option value="480p">480p</option>
+        <option value="360p">360p</option>
+        <option value="MP3 320kbps">MP3 320kbps</option>
+      </select>
+      <button class="batch-btn" id="batchBtn" type="button">Download all</button>
+    </div>
+    <div class="batch-hint">Each link downloads at the chosen quality. Playlist links use the video page's panel.</div>
+  </section>
+
+  <!-- ===== Download queue (server jobs - active + recent) ===== -->
+  <section class="card" id="jobsSection">
+    <div class="section-head">
+      <div class="section-title">Download queue</div>
+      <!-- v2.3: shown only while at least one job is finished/error/cancelled;
+           clears those rows from the server queue view (POST /jobs/clear). -->
+      <button class="icon-btn hidden" id="clearJobsBtn" type="button" title="Clear finished and cancelled downloads" aria-label="Clear finished and cancelled downloads">Clear</button>
+    </div>
+    <div class="jobs-empty" id="jobsEmpty">Active downloads (up to 6 run in parallel) appear here with cancel buttons.</div>
+    <ul class="jobs-list" id="jobsList" aria-live="polite"></ul>
+  </section>
+
+  <!-- ===== Recent downloads (server history, last 20) ===== -->
+  <section class="card" id="recentSection">
+    <div class="section-head">
+      <div class="section-title">Recent downloads</div>
+      <button class="icon-btn" id="refreshHistoryBtn" type="button" title="Refresh recent downloads" aria-label="Refresh recent downloads">
+        <!-- Inline SVG circular-arrow refresh icon -->
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+      </button>
+    </div>
+    <ul class="recent-list" id="recentList"></ul>
+    <div class="recent-empty hidden" id="recentEmpty">No recent downloads yet.</div>
+  </section>
+
+  <!-- ===== Footer: save path + ffmpeg hint + open folder + settings ===== -->
+  <footer class="footer">
+    <div class="footer-info">
+      <!-- v2.2: resolved save folder (from /health downloads_dir) -->
+      <div class="save-path hidden" id="savePath"></div>
+      <!-- v2.2: FFmpeg status hint (installing / failed / disabled) -->
+      <div class="ffmpeg-hint hidden" id="ffmpegHint"></div>
+    </div>
+    <div class="footer-actions">
+    <button class="link-btn" id="openFolderBtn" type="button">
+      <!-- Inline SVG folder icon -->
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span>Open folder</span>
+    </button>
+    <button class="icon-btn" id="optionsBtn" type="button" title="Settings" aria-label="Open settings">
+      <!-- Inline SVG gear icon -->
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+    </div>
+  </footer>
+
+  <!-- ===== Toast notification ===== -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

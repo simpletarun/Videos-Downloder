@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube Quality Downloader - Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="card">
+
+    <!-- ===== Title with inline SVG logo ===== -->
+    <header class="title-row">
+      <svg class="logo" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <rect width="22" height="22" rx="5" fill="#ff0000"/>
+        <path d="M11 5.5v8.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M7.5 10.5L11 14l3.5-3.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1>YouTube Quality Downloader - Settings</h1>
+    </header>
+
+    <!-- ===== Default video quality ===== -->
+    <div class="field">
+      <label for="defaultQuality">Default video quality</label>
+      <select id="defaultQuality">
+        <option value="2160p">2160p (4K)</option>
+        <option value="1440p">1440p (2K)</option>
+        <option value="1080p">1080p (Full HD)</option>
+        <option value="720p">720p (HD)</option>
+        <option value="480p">480p</option>
+        <option value="360p">360p</option>
+        <option value="240p">240p</option>
+        <option value="144p">144p</option>
+      </select>
+    </div>
+
+    <!-- ===== Default mode ===== -->
+    <div class="field">
+      <label for="defaultMode">Default mode</label>
+      <select id="defaultMode">
+        <option value="video">Video (with audio)</option>
+        <option value="audio">Audio only (MP3)</option>
+      </select>
+    </div>
+
+    <!-- ===== v2: default subtitle language ===== -->
+    <div class="field">
+      <label for="subtitleLang">Default subtitles</label>
+      <select id="subtitleLang">
+        <option value="">None</option>
+        <option value="en">English (en)</option>
+        <option value="hi">Hindi (hi)</option>
+        <option value="es">Spanish (es)</option>
+        <option value="pt">Portuguese (pt)</option>
+        <option value="ar">Arabic (ar)</option>
+        <option value="fr">French (fr)</option>
+        <option value="de">German (de)</option>
+        <option value="ja">Japanese (ja)</option>
+        <option value="ko">Korean (ko)</option>
+      </select>
+      <p class="field-hint">Video downloads include this subtitle track (embedded when ffmpeg is available, otherwise a .srt file). The panel's picker overrides this per video.</p>
+    </div>
+
+    <!-- ===== v2.1: download folder (companion server setting) ===== -->
+    <div class="field">
+      <label for="downloadDir">Download folder</label>
+      <input type="text" id="downloadDir" placeholder="Default: your Downloads folder" spellcheck="false" autocomplete="off">
+      <p class="field-hint">Fixed folder where every download is saved. Windows example: D:\YouTube Downloads. Leave empty to use your Downloads folder. Requires the companion app to be running.</p>
+      <p class="field-hint">Files are saved as "&lt;video title&gt; [&lt;id&gt;].&lt;ext&gt;" inside this folder.</p>
+      <div class="folder-actions">
+        <button id="openFolderBtn" class="btn secondary" type="button">Open folder</button>
+      </div>
+    </div>
+
+    <!-- ===== On-page button toggles (v2.3: panel FAB and Quick bolt are separate) ===== -->
+    <label class="check-row" for="showPageButton">
+      <input type="checkbox" id="showPageButton">
+      <span>Show the 'Download video' button on video pages</span>
+    </label>
+    <label class="check-row" for="showQuickButton">
+      <input type="checkbox" id="showQuickButton">
+      <span>Show the 'Quick download' button on video pages</span>
+    </label>
+
+    <!-- ===== Finish notification toggle ===== -->
+    <label class="check-row" for="notify">
+      <input type="checkbox" id="notify">
+      <span>Desktop notifications when a download finishes</span>
+    </label>
+
+    <!-- ===== Actions: save + connection test ===== -->
+    <div class="actions">
+      <button id="saveBtn" class="btn primary" type="button">Save settings</button>
+      <button id="testBtn" class="btn secondary" type="button">Test server connection</button>
+      <span id="saveFeedback" class="feedback" role="status" aria-live="polite"></span>
+    </div>
+
+    <!-- PING_SERVER result line -->
+    <div id="testResult" class="test-result" role="status" aria-live="polite"></div>
+
+    <!-- ===== Restore defaults ===== -->
+    <div class="actions">
+      <button id="restoreBtn" class="btn subtle" type="button">Restore defaults</button>
+    </div>
+
+    <!-- ===== Footnote ===== -->
+    <p class="footnote">Downloads are saved to the folder set above (default: your Downloads folder). Use only for content you own or that is legally downloadable.</p>
+
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

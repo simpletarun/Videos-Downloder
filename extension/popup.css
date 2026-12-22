@@ -1,0 +1,694 @@
+/*
+ * popup.css - dark theme for the extension popup.
+ *
+ * Popup body: 380px wide, max 600px tall, #0f0f0f background,
+ * #272727 cards, #ff0000 accent, white text, system-ui font.
+ */
+
+:root {
+  color-scheme: dark;
+  --bg: #0f0f0f;          /* popup background */
+  --card: #272727;        /* card / section background */
+  --raise: #3d3d3d;       /* raised elements (buttons, tracks) */
+  --raise-hover: #4a4a4a; /* raised element hover */
+  --accent: #ff0000;      /* brand accent */
+  --accent-dark: #cc0000; /* accent hover */
+  --text: #ffffff;
+  --muted: #aaaaaa;       /* secondary text */
+  --faint: #717171;       /* tertiary text */
+  --ok: #2ecc71;          /* success green */
+  --err: #ff5252;         /* error red */
+  --line: #333333;        /* hairline separators */
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  width: 380px;
+  max-height: 600px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.hidden { display: none !important; }
+
+/* Slim dark scrollbar inside the popup */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: var(--raise); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ===== Header ====================================================== */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 10px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.logo { flex: none; }
+
+.app-name {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.server-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint); /* neutral while "Checking..." */
+}
+
+.status-dot.green {
+  background: var(--ok);
+  box-shadow: 0 0 6px rgba(46, 204, 113, 0.6);
+}
+
+.status-dot.red {
+  background: var(--err);
+  box-shadow: 0 0 6px rgba(255, 82, 82, 0.6);
+}
+
+.status-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ===== One-time-setup card (server offline, v2.4) =================== */
+/* Replaces the old red offline banner. Dark-glass card consistent with
+   the other .card surfaces, amber warning tones matching the cancelled-job
+   state (#d9a441). The button reuses .batch-btn (brand accent). */
+
+.setup-card {
+  margin: 0 10px 10px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid rgba(217, 164, 65, 0.45); /* amber hairline */
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.setup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setup-icon {
+  flex: none;
+  display: flex;
+  color: #d9a441; /* amber, matches existing warning tones */
+}
+
+.setup-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.setup-body {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 6px 0 10px;
+}
+
+.setup-file {
+  color: #d9a441;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.setup-status {
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-top: 8px;
+  animation: pulse 2.4s ease-in-out infinite; /* subtle live feel */
+}
+
+/* ===== Inline error banner ========================================= */
+
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 10px 10px;
+  padding: 8px 10px;
+  background: rgba(255, 0, 0, 0.12);
+  border: 1px solid rgba(255, 0, 0, 0.50);
+  border-radius: 8px;
+  font-size: 11px;
+  color: #ff8a8a;
+}
+
+.error-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.error-close {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+/* ===== Generic cards & section titles ============================== */
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  margin: 0 10px 10px;
+  padding: 12px;
+}
+
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+/* ===== Current video card ========================================== */
+
+.video-loading {
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--muted);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 1; }
+}
+
+.video-hint {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+.video-error {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 0;
+  word-break: break-word;
+}
+
+.video-info {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.video-thumb {
+  display: block;
+  flex: none;
+  width: 96px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #171717;
+}
+
+.video-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.video-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  /* 2-line clamp */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.video-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===== Quality grid ================================================ */
+
+.quality-section { margin: 0 10px 10px; }
+
+.quality-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Disabled while info loads or a start request is in flight */
+.quality-grid.disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.grid-label {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--faint);
+  margin-top: 2px;
+}
+
+.grid-empty {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.quality-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--raise);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quality-btn:hover:not(:disabled) {
+  background: var(--raise-hover);
+  border-color: #5a5a5a;
+}
+
+.quality-btn:active:not(:disabled) { transform: translateY(1px); }
+.quality-btn:disabled { opacity: 0.45; cursor: default; }
+
+.q-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.q-sub {
+  font-size: 10px;
+  color: var(--muted);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===== Active downloads (session jobs) ============================= */
+
+.jobs-list,
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  /* v2.5: both lists scroll after ~5 rows instead of stretching the popup;
+     overflow-x is left untouched so nothing is ever clipped horizontally
+     (row text ellipsizes itself). */
+  overflow-y: auto;
+  scrollbar-width: thin; /* thin bar where scrollbar-width is supported */
+  padding-right: 4px;
+}
+
+/* v2.5: ~5 visible rows per list, sized from the row metrics below.
+   Queue row (title + progress bar + meta + 8px vertical padding + 1px
+   border) is ~66px -> 5 rows ~= 330px. */
+.jobs-list { max-height: 330px; }
+
+/* Recent row (12px title, 7px vertical padding, 1px border) is ~32px
+   -> 5 rows ~= 155px, a small buffer keeps row 5 fully visible. */
+.recent-list { max-height: 160px; }
+
+/* v2.5: slim scrollbar for the queue / recent lists - 8px with a rounded
+   translucent thumb on a transparent track, matching the dark theme. */
+.jobs-list::-webkit-scrollbar,
+.recent-list::-webkit-scrollbar { width: 8px; }
+
+.jobs-list::-webkit-scrollbar-thumb,
+.recent-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.jobs-list::-webkit-scrollbar-track,
+.recent-list::-webkit-scrollbar-track { background: transparent; }
+
+.jobs-empty,
+.recent-empty {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.job-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.job-row:first-child { border-top: none; padding-top: 0; }
+
+/* Finished / failed rows are grayed out but kept visible */
+.job-row.finished { opacity: 0.55; }
+
+.job-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-track {
+  height: 6px;
+  margin: 6px 0 4px;
+  background: var(--raise);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.job-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.job-state { font-size: 12px; font-weight: 700; }
+.job-state.ok  { color: var(--ok); }
+.job-state.err { color: var(--err); }
+
+.job-error-text {
+  font-size: 11px;
+  color: var(--err);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+/* v2: cancelled rows sit between finished and failed visually. */
+.job-row.cancelled { opacity: 0.6; }
+.job-row.cancelled .job-state.err { color: #d9a441; }
+
+/* v2: per-job actions (cancel / retry). */
+.job-cancel,
+.job-retry {
+  margin-top: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--fg);
+  cursor: pointer;
+}
+.job-cancel:hover { background: rgba(255, 60, 60, 0.18); color: var(--err); }
+.job-retry:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* ===== v2: batch (multi-URL) downloads ============================= */
+
+.batch-urls {
+  width: 100%;
+  resize: vertical;
+  min-height: 56px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--raise);
+  color: var(--fg);
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+}
+.batch-urls:focus { border-color: var(--accent); }
+.batch-urls::placeholder { color: var(--muted); }
+
+/* v2.5: live "Detected N link(s)" feedback under the batch textarea
+   (same muted small-line style as .batch-hint). */
+.batch-detect {
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.batch-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.batch-quality {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--raise);
+  color: var(--fg);
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+.batch-quality option { background: #1a1a1a; color: var(--fg); }
+
+.batch-btn {
+  flex: none;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+.batch-btn:hover { filter: brightness(1.1); }
+.batch-btn:disabled { opacity: 0.6; cursor: default; }
+
+.batch-hint {
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* ===== Recent downloads ============================================ */
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.section-head .section-title { margin-bottom: 0; }
+
+.recent-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.recent-row:first-child { border-top: none; padding-top: 0; }
+
+.recent-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.recent-icon.ok  { color: var(--ok); }
+.recent-icon.err { color: var(--err); }
+
+.recent-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--raise);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.recent-size {
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.recent-time {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+/* ===== Footer ====================================================== */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px 12px;
+  border-top: 1px solid var(--card);
+  margin-top: auto; /* stick to the bottom when content is short */
+}
+
+/* v2.2: muted small lines above the footer buttons (save path + hint) */
+.footer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.save-path,
+.ffmpeg-hint {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis; /* long paths stay on one short line */
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: var(--text);
+  background: var(--card);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--card);
+  color: var(--text);
+}
+
+/* v2.3: the "Clear" button in the Download queue header reuses the icon-btn
+   pattern (same hover, same muted color) but is a small pill sized for its
+   text label instead of a 26px square. */
+#clearJobsBtn {
+  width: auto;
+  height: 20px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+/* ===== Toast ======================================================= */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 10;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}

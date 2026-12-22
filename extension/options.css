@@ -1,0 +1,225 @@
+/*
+ * options.css - dark theme for the settings page.
+ * Same palette as the popup: #0f0f0f background, #272727 card,
+ * #ff0000 accent, white text, system-ui font. Centered 560px card.
+ */
+
+:root {
+  color-scheme: dark;
+  --bg: #0f0f0f;
+  --card: #272727;
+  --input: #1c1c1c;
+  --raise: #3d3d3d;
+  --raise-hover: #4a4a4a;
+  --accent: #ff0000;
+  --accent-dark: #cc0000;
+  --text: #ffffff;
+  --muted: #aaaaaa;
+  --faint: #717171;
+  --ok: #2ecc71;
+  --err: #ff5252;
+  --line: #333333;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  padding: 40px 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* ===== Centered settings card ====================================== */
+
+.card {
+  width: 100%;
+  max-width: 560px;
+  height: fit-content;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 26px 28px;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.title-row .logo { flex: none; }
+
+.title-row h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* ===== Fields ====================================================== */
+
+.field { margin-top: 20px; }
+
+.field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+select {
+  width: 100%;
+  padding: 9px 10px;
+  background: var(--input);
+  color: var(--text);
+  border: 1px solid var(--raise);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+select:hover { border-color: #4d4d4d; }
+select:focus { border-color: var(--accent); }
+
+/* ===== v2.1: text input (download folder) ========================== */
+
+#downloadDir {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  background: var(--input);
+  color: var(--text);
+  border: 1px solid var(--raise);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+#downloadDir:hover { border-color: #4d4d4d; }
+#downloadDir:focus { border-color: var(--accent); }
+#downloadDir::placeholder { color: #7a7a7a; }
+
+.folder-actions { margin-top: 10px; display: flex; }
+
+/* ===== Checkbox rows =============================================== */
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-row input {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* ===== Buttons & feedback ========================================== */
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn.primary:hover { background: var(--accent-dark); }
+
+.btn.secondary {
+  background: var(--raise);
+  color: var(--text);
+}
+
+.btn.secondary:hover { background: var(--raise-hover); }
+
+.btn.subtle {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--raise);
+}
+
+.btn.subtle:hover {
+  color: var(--text);
+  border-color: #5a5a5a;
+}
+
+.btn:disabled { opacity: 0.6; cursor: default; }
+
+.feedback {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ok);
+}
+
+.feedback.err { color: var(--err); }
+
+/* ===== Server connection test result =============================== */
+
+.test-result {
+  margin-top: 12px;
+  min-height: 1em;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.test-result.ok      { color: var(--ok); }
+.test-result.err     { color: var(--err); }
+.test-result.pending { color: var(--muted); }
+
+/* ===== Footnote ==================================================== */
+
+.footnote {
+  margin: 24px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--faint);
+  line-height: 1.6;
+}
+
+/* v2: small helper text under a settings field. */
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #8a8a8a;
+}

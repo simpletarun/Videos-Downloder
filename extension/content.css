@@ -1,0 +1,931 @@
+/* ==========================================================================
+   YouTube Quality Downloader — content script styles (content.css)
+
+   Every rule is scoped under #yqd-root or a .yqd-* class so nothing can
+   clash with YouTube's own stylesheet. No external fonts or images are
+   used — the only graphics are the inline SVGs injected by content.js and
+   pure CSS shapes (spinner, progress bars).
+
+   Palette (matches YouTube's dark theme):
+     page-dark   #0f0f0f   (panel background)
+     card        #272727   (cards, buttons, job rows)
+     hover       #3f3f3f   (hover surfaces, bars, borders)
+     accent      #ff0000   (FAB, progress fill)
+     text        #f1f1f1 / #ffffff
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Root container.
+
+   The root itself must not affect YouTube's layout at all: `display: contents`
+   removes its box while inherited properties (font, color) still flow down
+   into our widgets. Every visible child is position:fixed.
+
+   The "all: initial"-style reset requested by the spec is done through
+   specific properties only (font-family, letter-spacing, text-transform,
+   box-sizing on descendants) — NOT via the literal `all: initial`.
+   -------------------------------------------------------------------------- */
+#yqd-root {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #f1f1f1;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  display: contents;
+}
+
+/* Border-box everywhere inside our subtree. */
+#yqd-root *,
+#yqd-root *::before,
+#yqd-root *::after {
+  box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------------------
+   Floating action button (FAB) — 56 px red circle, bottom-right.
+   -------------------------------------------------------------------------- */
+.yqd-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ff1f1f, #d90000);
+  color: #ffffff; /* the inline SVG uses currentColor -> white arrow */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+  z-index: 2147483000;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(255, 0, 0, 0.28);
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.yqd-fab:hover {
+  background: linear-gradient(145deg, #ff2b2b, #cc0000);
+  transform: scale(1.08);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(255, 0, 0, 0.4);
+}
+.yqd-fab:active {
+  transform: scale(0.97);
+}
+.yqd-fab:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.yqd-fab svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+/* The [hidden] attribute must beat the flex display above. */
+.yqd-fab[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   v2: one-click quick-download button — 44 px bolt, left of the FAB.
+   -------------------------------------------------------------------------- */
+.yqd-quick-btn {
+  position: fixed;
+  right: 88px;
+  bottom: 26px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #ffd60a; /* amber bolt */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+  z-index: 2147483000;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.yqd-quick-btn:hover {
+  background: rgba(40, 40, 40, 0.85);
+  transform: scale(1.1);
+}
+.yqd-quick-btn:active {
+  transform: scale(0.96);
+}
+.yqd-quick-btn:focus-visible {
+  outline: 2px solid #ffd60a;
+  outline-offset: 2px;
+}
+.yqd-quick-btn svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.yqd-quick-btn[hidden] {
+  display: none;
+}
+.yqd-quick-btn.yqd-loading svg {
+  animation: yqd-spin 0.9s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Panel — fixed above the FAB, 320 px wide, max 420 px tall.
+   -------------------------------------------------------------------------- */
+.yqd-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 88px; /* 20 (fab bottom) + 56 (fab height) + 12 (gap) */
+  width: 340px;
+  max-height: 480px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(15, 15, 15, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  color: #f1f1f1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-family: inherit;
+  z-index: 2147483001;
+  animation: yqd-panel-in 0.18s ease;
+}
+@keyframes yqd-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.yqd-panel[hidden] {
+  display: none;
+}
+
+.yqd-panel-header {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* v2: video thumbnail chip in the header. */
+.yqd-thumb {
+  flex: none;
+  width: 72px;
+  height: 42px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.yqd-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.yqd-thumb img[hidden] {
+  display: none;
+}
+
+.yqd-head-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* v2: channel · duration meta line under the title. */
+.yqd-meta {
+  font-size: 11px;
+  color: #aaaaaa;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yqd-meta[hidden] {
+  display: none;
+}
+
+/* Video title, clamped to two lines. */
+.yqd-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.yqd-close-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #aaaaaa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+}
+.yqd-close-btn:hover {
+  background: #272727;
+  color: #ffffff;
+}
+.yqd-close-btn svg {
+  display: block;
+}
+
+/* Scrollable body under the fixed header. */
+.yqd-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px 12px 14px;
+}
+.yqd-panel-body::-webkit-scrollbar {
+  width: 8px;
+}
+.yqd-panel-body::-webkit-scrollbar-thumb {
+  background: #3f3f3f;
+  border-radius: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Status area — loading hint and the red-tinted error banner.
+   -------------------------------------------------------------------------- */
+.yqd-status {
+  margin: 0 0 10px;
+}
+.yqd-status[hidden] {
+  display: none;
+}
+
+.yqd-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  color: #aaaaaa;
+  font-size: 13px;
+}
+.yqd-loading .yqd-spinner {
+  display: inline-block;
+}
+
+.yqd-error-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(255, 0, 0, 0.12); /* red-tinted */
+  border: 1px solid rgba(255, 0, 0, 0.5);
+  border-radius: 8px;
+  color: #ffb3b3;
+  font-size: 13px;
+  word-break: break-word;
+}
+.yqd-error-text {
+  flex: 1 1 auto;
+}
+/* v2.1: Retry + (optionally) Reload page sit side by side. */
+.yqd-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.yqd-retry-btn {
+  align-self: flex-start;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-family: inherit;
+  color: #ffffff;
+  background: #272727;
+  border: 1px solid #3f3f3f;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.yqd-retry-btn:hover {
+  background: #3f3f3f;
+}
+
+/* v2.4: one-time-setup card — friendly server-offline guidance. Amber
+   glass, visually distinct from the red error banner; uses the same amber
+   warning tones as .yqd-ffmpeg-banner. The Retry button reuses
+   .yqd-retry-btn and .yqd-error-actions. */
+.yqd-setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(255, 214, 10, 0.10); /* amber-tinted translucent */
+  border: 1px solid rgba(255, 214, 10, 0.4);
+  border-radius: 8px;
+  font-size: 13px;
+  word-break: break-word;
+}
+.yqd-setup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #ffe08a;
+}
+.yqd-setup-icon {
+  flex: none;
+  display: flex;
+  color: #d9a441; /* amber warning tone */
+}
+.yqd-setup-title {
+  flex: 1 1 auto;
+}
+.yqd-setup-text {
+  color: #ffe08a;
+  line-height: 1.45;
+}
+
+/* --------------------------------------------------------------------------
+   Quality sections ("Video" / "Audio") and their buttons.
+   -------------------------------------------------------------------------- */
+.yqd-section {
+  margin: 0 0 12px;
+}
+.yqd-section[hidden] {
+  display: none;
+}
+
+.yqd-section-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #aaaaaa;
+}
+
+.yqd-quality-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.yqd-quality-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-transform: none;
+  color: #f1f1f1;
+  background: #272727;
+  border: 1px solid #3f3f3f;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.yqd-quality-btn:hover {
+  background: #3f3f3f;
+  border-color: #5a5a5a;
+}
+.yqd-quality-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+/* Disabled while its download request is being started (spinner visible). */
+.yqd-quality-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.yqd-quality-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The spinner inside quality buttons is hidden until .yqd-loading is set. */
+.yqd-quality-btn .yqd-spinner {
+  display: none;
+}
+.yqd-quality-btn.yqd-loading .yqd-spinner {
+  display: inline-block;
+}
+
+/* --------------------------------------------------------------------------
+   Spinner (pure CSS, shared).
+   -------------------------------------------------------------------------- */
+.yqd-spinner {
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: yqd-spin 0.8s linear infinite;
+}
+@keyframes yqd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Download queue — one .yqd-job-row per server job (the GLOBAL queue
+   since the queue-sync update, not only downloads started on this page).
+   -------------------------------------------------------------------------- */
+.yqd-jobs {
+  margin-top: 2px;
+}
+.yqd-jobs[hidden] {
+  display: none;
+}
+
+/* Queue header: section title on the left, 'Clear finished' pill right. */
+.yqd-jobs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.yqd-jobs-header .yqd-section-title {
+  margin: 0;
+}
+.yqd-jobs-clear {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f1f1;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.yqd-jobs-clear:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.yqd-jobs-clear:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+.yqd-jobs-clear[hidden] {
+  display: none;
+}
+
+.yqd-jobs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Scroll independently after ~5 rows: a plain row is ~64 px tall (8 px
+     padding top/bottom, title line, 4 px bar, meta line) plus the 8 px
+     gap, so 5 rows + 4 gaps ≈ 354 px. The panel body keeps scrolling on
+     its own; this cap only stops the queue from stretching the panel. */
+  max-height: 354px;
+  overflow-y: auto;
+  scrollbar-width: thin; /* Firefox (WebKit uses ::-webkit-scrollbar) */
+  padding-right: 2px;
+}
+/* Slim translucent scrollbar matching the dark glass theme. */
+.yqd-jobs-list::-webkit-scrollbar {
+  width: 6px;
+}
+.yqd-jobs-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.yqd-jobs-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+}
+.yqd-jobs-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.yqd-job-row {
+  padding: 8px 10px;
+  background: #272727;
+  border-radius: 8px;
+}
+
+.yqd-job-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.yqd-job-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #dddddd;
+}
+
+.yqd-job-state {
+  flex: none;
+  font-size: 11px;
+  color: #aaaaaa;
+}
+.yqd-job-row.yqd-job-done .yqd-job-state {
+  color: #4caf50;
+}
+.yqd-job-row.yqd-job-error .yqd-job-state {
+  color: #ff6b6b;
+}
+
+/* Thin rounded progress bar with a red fill. */
+.yqd-progress-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: #3f3f3f;
+  overflow: hidden;
+}
+.yqd-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #ff0000;
+  transition: width 0.3s ease;
+}
+
+.yqd-progress-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #aaaaaa;
+}
+.yqd-progress-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%; /* long "Saved to <path>" values ellipsize, never wrap */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yqd-progress-pct {
+  flex: none;
+}
+
+/* Second muted line under the meta row — basename of a saved subtitle
+   file (.srt/.vtt), shown when the server reports job.subtitle_file. */
+.yqd-job-subfile {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #aaaaaa;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.yqd-job-subfile[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Toast — bottom-center notification inside the page.
+   -------------------------------------------------------------------------- */
+.yqd-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 16px;
+  background: #272727;
+  color: #ffffff;
+  border: 1px solid #3f3f3f;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+  text-align: center;
+  word-break: break-word;
+  z-index: 2147483002;
+}
+.yqd-toast[hidden] {
+  display: none;
+}
+.yqd-toast-error {
+  background: #2b1111;
+  border-color: #ff5252;
+  color: #ffb3b3;
+}
+
+/* ==========================================================================
+   v2 components — quality filter, subtitle picker, playlist section,
+   per-job cancel/retry actions.
+   ========================================================================== */
+
+/* Quality filter box. */
+.yqd-filter-wrap {
+  padding: 0 14px 8px;
+}
+.yqd-filter {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f1f1;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+.yqd-filter:focus {
+  border-color: rgba(255, 0, 0, 0.55);
+  background: rgba(255, 255, 255, 0.09);
+}
+.yqd-filter::placeholder {
+  color: #7a7a7a;
+}
+
+/* Subtitle language picker row. flex-wrap lets the caption hint
+   (.yqd-sub-hint) wrap onto its own line below label + select. */
+.yqd-sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 10px;
+}
+.yqd-sub-row[hidden] {
+  display: none;
+}
+.yqd-sub-label {
+  flex: none;
+  font-size: 12px;
+  color: #aaaaaa;
+}
+.yqd-sub-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f1f1;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+.yqd-sub-select:focus {
+  border-color: rgba(255, 0, 0, 0.55);
+}
+.yqd-sub-select option {
+  background: #1a1a1a;
+  color: #f1f1f1;
+}
+
+/* Tiny muted caption-feedback hint under the picker: shown only while a
+   language is selected; flex-basis 100% (with the row's flex-wrap) puts it
+   on its own line below the select. Same muted tone as .yqd-sub-label. */
+.yqd-sub-hint {
+  flex: 1 0 100%;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #aaaaaa;
+}
+.yqd-sub-hint[hidden] {
+  display: none;
+}
+
+/* v2.2: FFmpeg install-status banner — informational (soft amber glass). */
+.yqd-ffmpeg-banner {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  background: rgba(255, 214, 10, 0.10); /* amber-tinted translucent */
+  border: 1px solid rgba(255, 214, 10, 0.4);
+  border-radius: 8px;
+  color: #ffe08a;
+  font-size: 13px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+.yqd-ffmpeg-banner[hidden] {
+  display: none;
+}
+
+/* v2.2: "Saving to: <folder>" line — muted chip, single line, ellipsized. */
+.yqd-save-path {
+  margin: 10px 0 8px;
+  padding: 6px 10px;
+  border-left: 3px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #aaaaaa;
+  font-size: 11px;
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yqd-save-path[hidden] {
+  display: none;
+}
+
+/* Playlist section (v2). */
+.yqd-playlist {
+  margin: 0 14px 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+}
+.yqd-playlist[hidden] {
+  display: none;
+}
+.yqd-playlist-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  word-break: break-word;
+}
+.yqd-playlist-list {
+  max-height: 96px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+.yqd-playlist-item {
+  display: flex;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #cccccc;
+  padding: 2px 0;
+  align-items: baseline;
+}
+.yqd-playlist-num {
+  flex: none;
+  color: #ff5252;
+  font-weight: 600;
+}
+.yqd-playlist-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yqd-playlist-more {
+  font-size: 11px;
+  color: #8a8a8a;
+  padding: 2px 0;
+}
+.yqd-playlist-dl {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #ff1f1f, #d90000);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.yqd-playlist-dl:hover {
+  background: linear-gradient(145deg, #ff2b2b, #cc0000);
+}
+.yqd-playlist-dl:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Per-job actions: cancel (X) while active, Retry after an error,
+   Folder (v2.2) on finished rows. */
+.yqd-job-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+.yqd-job-cancel {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ff8a8a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+}
+.yqd-job-cancel:hover {
+  background: rgba(255, 60, 60, 0.18);
+  color: #ff5252;
+}
+.yqd-job-cancel[hidden] {
+  display: none;
+}
+.yqd-job-cancel svg {
+  display: block;
+}
+.yqd-job-retry,
+.yqd-job-open {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f1f1;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.yqd-job-retry:hover,
+.yqd-job-open:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.yqd-job-retry[hidden],
+.yqd-job-open[hidden] {
+  display: none;
+}
+.yqd-job-row.yqd-job-cancelled .yqd-job-state {
+  color: #d9a441;
+}
+
+/* --------------------------------------------------------------------------
+   Small screens — narrower panel below 500 px.
+   -------------------------------------------------------------------------- */
+@media (max-width: 500px) {
+  .yqd-panel {
+    right: 12px;
+    bottom: 84px;
+    width: 268px;
+  }
+  .yqd-fab {
+    right: 12px;
+    bottom: 16px;
+  }
+  .yqd-quick-btn {
+    right: 66px;
+    bottom: 20px;
+  }
+  .yqd-toast {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion — calm things down for users who prefer it.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .yqd-fab,
+  .yqd-quality-btn,
+  .yqd-progress-fill,
+  .yqd-quick-btn,
+  .yqd-panel {
+    transition: none;
+    animation: none;
+  }
+  .yqd-spinner,
+  .yqd-quick-btn.yqd-loading svg {
+    animation-duration: 2s;
+  }
+}
